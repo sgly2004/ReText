@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dendrite-v2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="h-screen flex flex-col bg-white text-gray-900 overflow-hidden">
+
+  <!-- Header -->
+  <header class="flex-none flex items-center justify-between px-4 h-10 border-b border-gray-200 bg-white z-10">
+    <div class="flex items-center gap-2">
+      <span class="text-sm font-semibold tracking-tight">Dendrite-v2</span>
+      <span class="text-gray-300 text-xs">|</span>
+      <span class="text-xs text-gray-500">Document Modifier</span>
+    </div>
+    <div id="phase-badge" class="hidden">
+      <span id="phase-text" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">
+        <span id="phase-dot" class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+        <span id="phase-label">IDLE</span>
+      </span>
+    </div>
+    <div id="status-indicator" class="text-xs text-gray-400">就绪</div>
+  </header>
+
+  <!-- Main layout: left 4/12 + right 8/12 -->
+  <div class="flex-1 flex min-h-0">
+
+    <!-- LEFT PANEL (4/12) -->
+    <div class="w-4/12 flex flex-col border-r border-gray-200 bg-white overflow-hidden">
+
+      <!-- Article input -->
+      <div class="flex-none px-4 pt-4 pb-2">
+        <label class="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wider">文章内容</label>
+        <textarea
+          id="article-input"
+          class="w-full h-40 text-sm font-mono resize-none rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 transition"
+          placeholder="粘贴文章内容，或输入文本…"
+        ></textarea>
+      </div>
+
+      <!-- Revision request -->
+      <div class="flex-none px-4 pb-3">
+        <label class="block text-xs font-medium text-gray-500 mb-1.5 uppercase tracking-wider">修改需求</label>
+        <textarea
+          id="revision-input"
+          class="w-full h-20 text-sm resize-none rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 transition"
+          placeholder="描述需要做的修改，如：缩短引言段落，使逻辑更紧凑。"
+        ></textarea>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex-none px-4 pb-4 flex items-center gap-2">
+        <button
+          id="start-btn"
+          class="flex-1 flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-medium rounded-md px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2.5l10 5.5-10 5.5V2.5z"/></svg>
+          开始修改
+        </button>
+        <label class="flex items-center gap-1.5 text-xs text-gray-500 cursor-pointer select-none">
+          <input id="auto-accept" type="checkbox" checked class="accent-indigo-500 w-3.5 h-3.5" />
+          自动接受
+        </label>
+      </div>
+
+      <!-- Divider -->
+      <div class="flex-none mx-4 border-t border-gray-100"></div>
+
+      <!-- Tasks list -->
+      <div class="flex-none max-h-40 overflow-y-auto px-4 pt-3 pb-2 min-h-0">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">任务列表</span>
+          <span id="tasks-count" class="text-xs text-gray-400">0 tasks</span>
+        </div>
+        <div id="tasks-list" class="space-y-1.5">
+          <div class="text-xs text-gray-400 py-2 text-center">暂无任务</div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="flex-none mx-4 border-t border-gray-100"></div>
+
+      <!-- Past sessions -->
+      <div class="flex-none px-4 py-2">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">过往会话</span>
+          <button id="sessions-refresh" class="text-xs text-gray-400 hover:text-gray-600" title="刷新">⟳</button>
+        </div>
+        <div id="sessions-list" class="space-y-1 max-h-32 overflow-y-auto">
+          <div class="text-xs text-gray-400 text-center py-2">加载中…</div>
+        </div>
+      </div>
+
+      <!-- Divider -->
+      <div class="flex-none mx-4 border-t border-gray-100"></div>
+
+      <!-- Run log -->
+      <div class="flex-1 flex flex-col min-h-0 px-4 py-2">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">运行日志</span>
+          <button id="log-clear" class="text-xs text-gray-400 hover:text-gray-600">清空</button>
+        </div>
+        <div id="run-log"
+             class="flex-1 overflow-y-auto font-mono text-xs leading-5 bg-gray-50 rounded border border-gray-100 px-2 py-1.5 min-h-0 log-container">
+          <div class="text-gray-400">等待启动…</div>
+        </div>
+      </div>
+
+      <!-- Gate request notification -->
+      <div id="gate-panel" class="hidden flex-none mx-4 mb-4 rounded-md border border-amber-200 bg-amber-50 p-3">
+        <p class="text-xs font-medium text-amber-800 mb-1">等待确认</p>
+        <p id="gate-summary" class="text-xs text-amber-700 mb-2 leading-relaxed"></p>
+        <div class="flex gap-2">
+          <button id="gate-accept" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded px-2 py-1 transition">接受</button>
+          <button id="gate-reject" class="flex-1 bg-red-500 hover:bg-red-600 text-white text-xs font-medium rounded px-2 py-1 transition">拒绝</button>
+        </div>
+      </div>
+
+    </div><!-- /LEFT PANEL -->
+
+    <!-- RIGHT PANEL (8/12, bg-gray-50) -->
+    <div class="w-8/12 flex flex-col bg-gray-50 min-h-0">
+
+      <!-- Upper: Text + Tree (resizable split via CSS flex) -->
+      <div class="flex-1 flex min-h-0 border-b border-gray-200">
+
+        <!-- Text View -->
+        <div class="w-1/2 flex flex-col border-r border-gray-200 min-h-0">
+          <div class="flex-none flex items-center gap-2 px-3 py-2 border-b border-gray-100 bg-white">
+            <span class="text-xs font-medium text-gray-500 uppercase tracking-wider shrink-0">文章</span>
+            <div class="flex rounded border border-gray-200 overflow-hidden text-xs">
+              <button id="view-text-btn" class="px-2 py-0.5 bg-indigo-600 text-white font-medium transition">文本</button>
+              <button id="view-diff-btn" class="px-2 py-0.5 bg-white text-gray-500 hover:bg-gray-50 font-medium transition">Diff</button>
+            </div>
+            <span id="char-count" class="text-xs text-gray-400 ml-auto">0 字符</span>
+          </div>
+          <div id="text-view" class="flex-1 overflow-y-auto px-4 py-4 text-sm leading-7 text-gray-800 font-mono whitespace-pre-wrap article-text">
+            <span class="text-gray-400 text-xs">输入文章内容后点击"开始修改"</span>
+          </div>
+        </div>
+
+        <!-- Tree View -->
+        <div class="w-1/2 flex flex-col min-h-0">
+          <div class="flex-none flex items-center justify-between px-4 py-2 border-b border-gray-100 bg-white">
+            <span class="text-xs font-medium text-gray-500 uppercase tracking-wider">文档树</span>
+            <span id="node-count" class="text-xs text-gray-400">0 nodes</span>
+          </div>
+          <div id="tree-view" class="flex-1 overflow-auto p-3">
+            <div id="tree-container" class="tree-container">
+              <div class="text-xs text-gray-400 py-8 text-center">解析后显示树结构</div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /upper -->
+
+      <!-- History Timeline -->
+      <div class="flex-none border-t border-gray-200 bg-white">
+        <div class="flex items-center gap-2 px-3 py-1.5 border-b border-gray-100">
+          <span class="text-xs font-medium text-gray-500 uppercase tracking-wider shrink-0">操作历史</span>
+          <span id="history-count" class="text-xs text-gray-400">0 步</span>
+          <!-- Replay controls -->
+          <div class="ml-auto flex items-center gap-1">
+            <button id="replay-prev"  title="上一步"  class="replay-btn" disabled>◀</button>
+            <button id="replay-play"  title="播放"    class="replay-btn">▶</button>
+            <button id="replay-next"  title="下一步"  class="replay-btn" disabled>▶▶</button>
+            <select id="replay-speed" class="text-xs border border-gray-200 rounded px-1 py-0.5 text-gray-500 bg-white">
+              <option value="2000">慢速</option>
+              <option value="1200" selected>正常</option>
+              <option value="600">快速</option>
+              <option value="200">极快</option>
+            </select>
+            <button id="history-latest" class="hidden text-xs text-indigo-500 hover:text-indigo-700 ml-1">最新</button>
+          </div>
+        </div>
+        <div id="history-timeline" class="flex gap-2 overflow-x-auto px-4 py-2 history-scroll">
+          <div class="text-xs text-gray-400 py-1">等待操作…</div>
+        </div>
+      </div>
+
+    </div><!-- /RIGHT PANEL -->
+
+  </div><!-- /main layout -->
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

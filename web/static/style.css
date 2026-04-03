@@ -1,0 +1,104 @@
+/* Dendrite-v2 custom styles */
+
+/* ── Scrollbar ─────────────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #e5e7eb transparent;
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* ── History timeline horizontal scroll ───────────────────────── */
+.history-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  min-height: 48px;
+  scrollbar-width: none;
+}
+.history-scroll::-webkit-scrollbar { display: none; }
+
+.history-card {
+  min-width: 100px;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-card span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Tree node transitions ────────────────────────────────────── */
+.tree-node {
+  transition: background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* ── Article text view ────────────────────────────────────────── */
+.article-text {
+  font-size: 0.875rem;
+  line-height: 1.9;
+  letter-spacing: 0.01em;
+}
+
+.node-span {
+  border-radius: 2px;
+  transition: background-color 0.12s ease;
+}
+
+/* ── Spin animation for loading button ────────────────────────── */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.animate-spin {
+  animation: spin 0.8s linear infinite;
+}
+
+/* ── Tree container ───────────────────────────────────────────── */
+.tree-container {
+  padding-bottom: 1rem;
+}
+
+/* ── Run log panel ────────────────────────────────────────────── */
+.log-container { overflow-y: auto; max-height: 100%; }
+.log-line { font-size: 0.7rem; }
+.log-line:hover { background-color: #f9fafb; }
+
+/* ── Text diff view ───────────────────────────────────────────── */
+.diff-del {
+  background-color: #fee2e2;
+  color: #991b1b;
+  text-decoration: line-through;
+  border-radius: 2px;
+}
+.diff-ins {
+  background-color: #dcfce7;
+  color: #166534;
+  border-radius: 2px;
+}
+
+/* ── Replay buttons ───────────────────────────────────────────── */
+.replay-btn {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  color: #4b5563;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s;
+  line-height: 1.4;
+}
+.replay-btn:hover:not(:disabled) {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+.replay-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
